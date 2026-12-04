@@ -103,14 +103,16 @@ function renderGrid() {
 // y lo demás no dan regalo (Luis, 15/11/2026)
 const guante = (window.productosData || []).find(p => p.sku === "GUANTES-NYLON");
 const esEscalera = /escalera/i.test(prod.nombre || "");
-if (esEscalera && guante && Number(guante.stock) > 0) {
+// Wendy 04/12/2026: 1 par por PEDIDO (igual que el catálogo y el agente IA), aunque compre varias escaleras.
+const yaTieneGuante = state.cart.some(i => i.type === 'regalo' && i.sku === "GUANTES-NYLON");
+if (esEscalera && guante && Number(guante.stock) > 0 && !yaTieneGuante) {
   state.cart.push({
     cartId: ++state.cartSeq,
     sku: guante.sku,
     nombre: guante.nombre || "Guante de Nylon (Regalo)",
     precio: 0,
     originalPrice: 0,
-    cantidad: cantidad,   // un guante por unidad: hereda la cantidad
+    cantidad: 1,
     type: 'regalo'
   });
 }
