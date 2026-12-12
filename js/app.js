@@ -203,8 +203,37 @@ function pintarTotalesResumen(subtotalActual, totalProductos) {
   if (el("resumenTotalConEnvio")) el("resumenTotalConEnvio").textContent = formatPEN(totalProductos + envio);
 }
 
+// Navidad (Wendy 12/12/2026): compras de S/ 99 a más (sin envío) llevan 1 mini panetón de regalo, además de los
+// guantes, hasta agotar stock (StockDisponible del Sheet). Se pone y se quita solo cuando cambia el carrito.
+const PANETON_SKU = "REGALO-PANETON";
+const PANETON_DESDE = 99;
+function ajustarRegaloPaneton() {
+  const idx = state.cart.findIndex(i => i.type === 'regalo' && i.sku === PANETON_SKU);
+  const compra = state.cart.reduce((s, i) => s + (i.type === 'regalo' ? 0 : i.precio * cantidadDe(i)), 0);
+  const paneton = (window.regalosData || []).find(p => p.sku === PANETON_SKU);
+  const toca = compra >= PANETON_DESDE && paneton && Number(paneton.stock) > 0;
+  if (toca && idx < 0) {
+    state.cart.push({
+      cartId: ++state.cartSeq,
+      sku: PANETON_SKU,
+      nombre: paneton.nombre || "Mini panetón (Regalo)",
+      precio: 0,
+      originalPrice: 0,
+      cantidad: 1,
+      type: 'regalo'
+    });
+    return true;
+  }
+  if (!toca && idx >= 0) {
+    state.cart.splice(idx, 1);
+    return true;
+  }
+  return false;
+}
+
 // ---------- CONTADOR DEL CARRITO ----------
 function actualizarContador() {
+  ajustarRegaloPaneton();
   const contador = el("contadorCarrito");
   if (!contador) return;
   const total = state.cart.reduce((sum, i) => sum + cantidadDe(i), 0);
@@ -251,6 +280,7 @@ function toggleRegalo(cartId) {
 
   const nuevoSubtotal = subtotalCarrito();
   state.finalTotal = nuevoSubtotal;
+  actualizarContador();
   renderResumen();
 }
 // Eliminar producto del carrito desde el resumen
@@ -358,6 +388,7 @@ function renderResumen() {
       state.finalTotal = nuevoSubtotal;
       if (el("inputPrecioFinal")) el("inputPrecioFinal").value = nuevoSubtotal;
       pintarTotalesResumen(nuevoSubtotal, nuevoSubtotal);
+      if (ajustarRegaloPaneton()) { actualizarContador(); renderResumen(); }
     });
 
     input.addEventListener('input', function() {
@@ -400,6 +431,7 @@ function renderResumen() {
       state.finalTotal = nuevoSubtotal;
       if (el("inputPrecioFinal")) el("inputPrecioFinal").value = nuevoSubtotal;
       pintarTotalesResumen(nuevoSubtotal, nuevoSubtotal);
+      if (ajustarRegaloPaneton()) renderResumen();
       actualizarContador();
     });
   });

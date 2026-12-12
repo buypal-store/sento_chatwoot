@@ -45,7 +45,7 @@ async function cargarProductos() {
     const filas = parseCSV(csv);
     const datos = filas.slice(1);
 
-    window.productosData = datos
+    const todos = datos
       .filter(f => f[COL.sku]?.trim())
       .map(f => ({
         sku:       sinHtml(f[COL.sku].trim()),
@@ -55,7 +55,10 @@ async function cargarProductos() {
         stock:     Number(f[COL.stock]) || 0,
         rubro:     (f[COL.rubro]     || "").trim(),
         imagen:    `imagenes/${f[COL.sku].trim()}.jpeg`,
-      }))
+      }));
+    // Regalos de temporada (SKU REGALO-*): en el Sheet no tienen línea, se leen aparte (Wendy 12/12/2026).
+    window.regalosData = todos.filter(p => p.sku.startsWith("REGALO-"));
+    window.productosData = todos
       .filter(p =>
           p.rubro.toUpperCase() === RUBRO_TIENDA &&
           p.nombre
