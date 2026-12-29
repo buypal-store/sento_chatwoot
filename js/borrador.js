@@ -15,7 +15,7 @@
   const API = 'https://erp.buypal.com.pe/api/tomadorIADB';
   const conv = new URLSearchParams(window.location.search).get('conversation_id') || '';
   const BOT = /strenko/i.test(window.location.pathname + ' ' + window.location.hostname + ' ' + (window.catalogoId === 'bicicletas' ? 'strenko' : '')) ? 'Volko' : 'Peldaño';
-  let borrador = null, cargado = '', oculto = '', franja = null, vueltas = 0;
+  let borrador = null, cargado = '', oculto = '', franja = null, vueltas = 0, pend = [];
   const $ = id => document.getElementById(id);
   const soles = n => 'S/ ' + (Math.round(Number(n || 0) * 100) / 100);
   function nodo(tag, estilo, texto) { const e = document.createElement(tag); if (estilo) e.style.cssText = estilo; if (texto != null) e.textContent = texto; return e; }
@@ -103,6 +103,7 @@
     // Horario (horario.js): el valor va en el campo oculto y el aviso de turno se vuelve a pintar
     if (c.horario && $('campoHorario')) { $('campoHorario').value = c.horario; const t = $('campoTurno'); if (t) t.dispatchEvent(new Event('change', { bubbles: true })); }
     cargado = b.en;
+    pend = [].concat(b.falta || [], b.avisos || []).filter(Boolean);   // 29/12/2026: lo que quedó por revisar; app.js lo pregunta al subir
     pintar();
     if (!state.cart.length) { Avisos.mostrar('🤖 ' + BOT + ' no pudo identificar el producto: agrégalo desde el catálogo. Los datos del cliente ya están cargados.'); return; }
     abrirPedidoFinal();   // abre el formulario: la IA de siempre completa SOLO lo que quedó vacío (adelanto por capturas, etc.)
@@ -117,7 +118,7 @@
     if (++vueltas < 40) setTimeout(revisar, r === null && vueltas < 8 ? 4000 : 45000);
   }
 
-  window.BorradorPeldano = { cargado: () => cargado, revisar: revisar };
+  window.BorradorPeldano = { cargado: () => cargado, revisar: revisar, pendientes: () => pend.slice() };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(revisar, 600));
   else setTimeout(revisar, 600);
 })();

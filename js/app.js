@@ -722,6 +722,10 @@ async function enviarPedidoRevisado() {
   if (subiendoPedido) return;
   if (!confirmarFechaPedido()) return;
   if (!datosClienteCompletos()) return;
+  // 29/12/2026 (Wendy): el pedido cargado del agente traía avisos (⚠️ Falta / 👀 Revisar) y se subía igual (#44217, #43701).
+  // Ahora se pregunta antes de subir. Sin avisos, o sin pedido del agente, no cambia nada.
+  const porRevisar = window.BorradorPeldano && BorradorPeldano.pendientes ? BorradorPeldano.pendientes() : [];
+  if (porRevisar.length && !(await Avisos.preguntar('⚠️ ESTE PEDIDO TIENE AVISOS DEL ROBOT\n\n• ' + porRevisar.join('\n• ') + '\n\n¿Ya lo revisaste con el cliente y lo subes así?'))) return;
   // Shalom: avisa si la agencia no salió de la lista (la guía necesita la dirección oficial)
   if (window.ShalomAgencias && !(await window.ShalomAgencias.confirmarEnvio())) return;
   const subtotal = subtotalCarrito();
